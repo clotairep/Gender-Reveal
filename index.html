@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gender Reveal</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: black;
+      color: white;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+    h1 {
+      font-size: 3em;
+      opacity: 0;
+      position: absolute;
+      transition: opacity 2s ease-in-out;
+    }
+    #mom {
+      color: pink;
+    }
+    #dad {
+      color: lightblue;
+    }
+    #reveal {
+      font-size: 4em;
+      font-weight: bold;
+      text-shadow: 0 0 20px white;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="mom">Ludivine</h1>
+  <h1 id="dad">Clotaire</h1>
+  <h1 id="reveal"></h1>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const mom = document.getElementById("mom");
+    const dad = document.getElementById("dad");
+    const reveal = document.getElementById("reveal");
+
+    // Animation séquencée
+    setTimeout(() => { mom.style.opacity = 1; }, 500);
+    setTimeout(() => { mom.style.opacity = 0; }, 3000);
+    setTimeout(() => { dad.style.opacity = 1; }, 4000);
+    setTimeout(() => { dad.style.opacity = 0; }, 6500);
+    setTimeout(() => {
+      startFireworks();
+      reveal.textContent = "C'est une fille ! 🎀"; // 👉 Change ici si c'est un garçon
+      reveal.style.opacity = 1;
+    }, 7000);
+
+    // ------------------------
+    // FEUX D'ARTIFICE
+    // ------------------------
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+
+    const fireworks = [];
+    const particles = [];
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    class Firework {
+      constructor() {
+        this.x = random(0, W);
+        this.y = H;
+        this.targetY = random(H / 4, H / 2);
+        this.speed = random(4, 7);
+        this.color = `hsl(${random(0, 360)}, 100%, 50%)`;
+        this.boomed = false;
+      }
+
+      update() {
+        this.y -= this.speed;
+        if (this.y <= this.targetY && !this.boomed) {
+          this.boomed = true;
+          for (let i = 0; i < 100; i++) {
+            particles.push(new Particle(this.x, this.y, this.color));
+          }
+        }
+      }
+
+      draw() {
+        if (!this.boomed) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.fill();
+        }
+      }
+    }
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.speed = random(1, 6);
+        this.angle = random(0, Math.PI * 2);
+        this.color = color;
+        this.alpha = 1;
+        this.decay = random(0.01, 0.03);
+      }
+
+      update() {
+        this.x += Math.cos(this.angle) * this.speed;
+        this.y += Math.sin(this.angle) * this.speed;
+        this.alpha -= this.decay;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.fillRect(0, 0, W, H);
+
+      fireworks.forEach((f, i) => {
+        f.update();
+        f.draw();
+        if (f.boomed) fireworks.splice(i, 1);
+      });
+
+      particles.forEach((p, i) => {
+        p.update();
+        p.draw();
+        if (p.alpha <= 0) particles.splice(i, 1);
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    function startFireworks() {
+      setInterval(() => {
+        fireworks.push(new Firework());
+      }, 800);
+      animate();
+    }
+
+    window.addEventListener("resize", () => {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W;
+      canvas.height = H;
+    });
+  </script>
+</body>
+</html>
